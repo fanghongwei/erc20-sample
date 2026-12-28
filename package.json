@@ -1,0 +1,28 @@
+{
+  "name": "erc20-diamond",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A learning EIP-2535 diamond with an OpenZeppelin ERC20 facet",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test",
+    "deploy": "hardhat run scripts/deploy.js --network besu",
+    "demo": "hardhat run scripts/demo.js --network besu"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.7.0",
+    "@openzeppelin/contracts-upgradeable": "5.7.0"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "4.2.3",
+    "@nomicfoundation/hardhat-ethers-chai-matchers": "3.0.14",
+    "@nomicfoundation/hardhat-mocha": "4.0.2",
+    "@nomicfoundation/hardhat-network-helpers": "3.0.12",
+    "chai": "6.3.0",
+    "ethers": "6.18.0",
+    "hardhat": "3.25.0",
+    "mocha": "12.0.3"
+  }
+}
