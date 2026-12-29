@@ -115,6 +115,28 @@ Only facets that import the library use it. The diamond itself stores the data, 
 
 `CounterStorage` is a struct layout that holds `count`. `counterStorage()` locates that struct at `COUNTER_STORAGE_POSITION` in the diamond's storage. `LibCounter.counterStorage().count += 1` updates that value, and all facets on the same diamond share it.
 
+Example (illustrative only, not part of the ERC20 diamond project):
+
+```solidity
+library LibCounter {
+    // keccak256(abi.encode(uint256(keccak256("erc20diamond.storage.Counter")) - 1)) & ~bytes32(uint256(0xff))
+    bytes32 internal constant COUNTER_STORAGE_POSITION =
+        0x82637084445b572a5847dd8bd745fcfcf2c60a3c1c255719d506ce15e4619d00;
+
+    /// @custom:storage-location erc7201:erc20diamond.storage.Counter
+    struct CounterStorage {
+        uint256 count;
+    }
+
+    function counterStorage() internal pure returns (CounterStorage storage cs) {
+        bytes32 position = COUNTER_STORAGE_POSITION;
+        assembly {
+            cs.slot := position
+        }
+    }
+}
+```
+
 ### Does every storage namespace have a similar function?
 
 Yes. Each namespace usually has its own accessor function, such as `diamondStorage()`, `counterStorage()`, and OpenZeppelin's `_getERC20Storage()`.
