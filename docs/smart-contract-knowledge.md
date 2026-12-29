@@ -110,3 +110,31 @@ Yes. Multiple storage namespaces share the diamond's storage, and each one sits 
 3. When the struct changes later, only append new fields to the end.
 
 Only facets that import the library use it. The diamond itself stores the data, because it runs each facet with `delegatecall`.
+
+### How should I understand `CounterStorage`?
+
+`CounterStorage` is a struct layout that holds `count`. `counterStorage()` locates that struct at `COUNTER_STORAGE_POSITION` in the diamond's storage. `LibCounter.counterStorage().count += 1` updates that value, and all facets on the same diamond share it.
+
+### Does every storage namespace have a similar function?
+
+Yes. Each namespace usually has its own accessor function, such as `diamondStorage()`, `counterStorage()`, and OpenZeppelin's `_getERC20Storage()`.
+
+### How does the diamond know when a facet is added or updated?
+
+The owner calls `diamondCut`, which records the facet for each selector in `selectorToFacet`. Later calls to the diamond look up their selector there to find the facet.
+
+### Does every deployment need to call `diamondCut`?
+
+Every facet must be registered. The `Diamond` constructor registers the initial facets. Later additions or upgrades need `diamondCut`, and one call can cover several facets.
+
+### How does the deployment script register and upgrade facets?
+
+`scripts/deploy.js` calls `deployDiamond()` in `scripts/diamond.js`. `deployDiamond()` builds `Add` cuts with the selectors from `selectorsOf()` and passes those cuts to the `Diamond` constructor. To upgrade, `upgradeToV2()` calls `diamondCut` with a `Replace` cut for the existing selectors and an `Add` cut for `burn`.
+
+### Does the same facet get a different address if it is deployed twice?
+
+Yes. A normal `CREATE` address comes from the deployer's address and nonce.
+
+### Can only facets be upgraded in the diamond pattern?
+
+Yes. The `Diamond` keeps its code, address, and data. Facets are added, replaced, or removed.
