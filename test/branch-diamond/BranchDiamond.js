@@ -17,7 +17,7 @@ async function fixture() {
   const [owner, alice] = await ethers.getSigners();
 
   const cutFacet = await deploy("DiamondCutFacet");
-  const loupeFacet = await deploy("DiamondLoupeFacet");
+  const loupeFacet = await deploy("BranchDiamondLoupeFacet");
   const counterFacet = await deploy("CounterFacet");
   const managerFacet = await deploy("BranchManagerFacet", [
     await cutFacet.getAddress(),
@@ -72,7 +72,7 @@ describe("Branch diamond", function () {
     const branches = [await createBranch(manager), await createBranch(manager)];
 
     for (const branch of branches) {
-      const loupe = await ethers.getContractAt("DiamondLoupeFacet", branch);
+      const loupe = await ethers.getContractAt("BranchDiamondLoupeFacet", branch);
       expect([...(await loupe.facetAddresses())]).to.have.members([
         await cutFacet.getAddress(),
         await loupeFacet.getAddress(),
@@ -83,6 +83,20 @@ describe("Branch diamond", function () {
           selectorsOf(facet),
         );
       }
+    }
+  });
+
+  it("reports only the ERC-165 and diamond interfaces", async function () {
+    const { address, manager } = await networkHelpers.loadFixture(fixture);
+    const branch = await createBranch(manager);
+
+    for (const diamond of [address, branch]) {
+      const loupe = await ethers.getContractAt("BranchDiamondLoupeFacet", diamond);
+      expect(await loupe.supportsInterface("0x01ffc9a7")).to.equal(true); // ERC-165
+      expect(await loupe.supportsInterface("0x1f931c1c")).to.equal(true); // IDiamondCut
+      expect(await loupe.supportsInterface("0x48e2b093")).to.equal(true); // IDiamondLoupe
+      expect(await loupe.supportsInterface("0x36372b07")).to.equal(false); // IERC20
+      expect(await loupe.supportsInterface("0xa219a025")).to.equal(false); // IERC20Metadata
     }
   });
 
@@ -129,8 +143,8 @@ describe("Branch diamond", function () {
       "0x",
     );
 
-    const firstLoupe = await ethers.getContractAt("DiamondLoupeFacet", first);
-    const secondLoupe = await ethers.getContractAt("DiamondLoupeFacet", second);
+    const firstLoupe = await ethers.getContractAt("BranchDiamondLoupeFacet", first);
+    const secondLoupe = await ethers.getContractAt("BranchDiamondLoupeFacet", second);
     const increment = counterFacet.interface.getFunction("increment").selector;
     expect(await firstLoupe.facetAddress(increment)).to.equal(v2Address);
     expect(await firstLoupe.facetAddress(incrementBy)).to.equal(v2Address);

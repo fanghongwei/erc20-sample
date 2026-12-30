@@ -5,10 +5,10 @@ import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 import {EnumerableSet} from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 import {Diamond} from "../../Diamond.sol";
 import {DiamondCutFacet} from "../../facets/DiamondCutFacet.sol";
-import {DiamondLoupeFacet} from "../../facets/DiamondLoupeFacet.sol";
 import {IDiamondCut} from "../../interfaces/IDiamondCut.sol";
 import {LibDiamond} from "../../libraries/LibDiamond.sol";
 import {LibBranchManager} from "../libraries/LibBranchManager.sol";
+import {BranchDiamondLoupeFacet} from "./BranchDiamondLoupeFacet.sol";
 import {CounterFacet} from "./CounterFacet.sol";
 
 /// @title Creates and manages branch diamonds from the main diamond
@@ -89,11 +89,11 @@ contract BranchManagerFacet {
         cutSelectors[0] = DiamondCutFacet.diamondCut.selector;
 
         bytes4[] memory loupeSelectors = new bytes4[](5);
-        loupeSelectors[0] = DiamondLoupeFacet.facets.selector;
-        loupeSelectors[1] = DiamondLoupeFacet.facetFunctionSelectors.selector;
-        loupeSelectors[2] = DiamondLoupeFacet.facetAddresses.selector;
-        loupeSelectors[3] = DiamondLoupeFacet.facetAddress.selector;
-        loupeSelectors[4] = DiamondLoupeFacet.supportsInterface.selector;
+        loupeSelectors[0] = BranchDiamondLoupeFacet.facets.selector;
+        loupeSelectors[1] = BranchDiamondLoupeFacet.facetFunctionSelectors.selector;
+        loupeSelectors[2] = BranchDiamondLoupeFacet.facetAddresses.selector;
+        loupeSelectors[3] = BranchDiamondLoupeFacet.facetAddress.selector;
+        loupeSelectors[4] = BranchDiamondLoupeFacet.supportsInterface.selector;
 
         bytes4[] memory counterSelectors = new bytes4[](2);
         counterSelectors[0] = CounterFacet.increment.selector;
