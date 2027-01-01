@@ -6,19 +6,19 @@ export function selectorsOf(contract) {
   return selectors;
 }
 
-async function deploy(ethers, name, args = []) {
-  const contract = await ethers.deployContract(name, args);
+async function deploy(ethers, name, args = [], signer) {
+  const contract = signer ? await ethers.deployContract(name, args, signer) : await ethers.deployContract(name, args);
   await contract.waitForDeployment();
   return contract;
 }
 
-export async function deployDiamond(ethers, { name = "Diamond Token", symbol = "DMT", supply } = {}) {
-  const [owner] = await ethers.getSigners();
+export async function deployDiamond(ethers, { name = "Diamond Token", symbol = "DMT", supply, signer } = {}) {
+  const owner = signer ?? (await ethers.getSigners())[0];
   const initialSupply = supply ?? ethers.parseEther("1000000");
 
   const facets = {};
   for (const facetName of ["DiamondCutFacet", "DiamondLoupeFacet", "OwnershipFacet", "ERC20Facet"]) {
-    facets[facetName] = await deploy(ethers, facetName);
+    facets[facetName] = await deploy(ethers, facetName, [], signer);
   }
 
   const cuts = [];
@@ -30,10 +30,10 @@ export async function deployDiamond(ethers, { name = "Diamond Token", symbol = "
     });
   }
 
-  const init = await deploy(ethers, "DiamondInit");
-  const initData = init.interface.encodeFunctionData("init", [name, symbol, owner.address, initialSupply]);
+  const init = await deploy(ethers, "DiamondInit", [], signer);
+  const initData = init.interface.encodeFunctionData("init", [name, symbol, await owner.getAddress(), initialSupply]);
 
-  const diamond = await deploy(ethers, "Diamond", [owner.address, cuts, await init.getAddress(), initData]);
+  const diamond = await deploy(ethers, "Diamond", [await owner.getAddress(), cuts, await init.getAddress(), initData], signer);
   const address = await diamond.getAddress();
 
   // Every facet is called through the single diamond address.
@@ -43,15 +43,15 @@ export async function deployDiamond(ethers, { name = "Diamond Token", symbol = "
     diamond,
     facets,
     init,
-    cut: await ethers.getContractAt("DiamondCutFacet", address),
-    loupe: await ethers.getContractAt("DiamondLoupeFacet", address),
-    ownership: await ethers.getContractAt("OwnershipFacet", address),
-    token: await ethers.getContractAt("ERC20Facet", address),
+    cut: await ethers.getContractAt("DiamondCutFacet", address, signer),
+    loupe: await ethers.getContractAt("DiamondLoupeFacet", address, signer),
+    ownership: await ethers.getContractAt("OwnershipFacet", address, signer),
+    token: await ethers.getContractAt("ERC20Facet", address, signer),
   };
 }
 
-export async function upgradeToV2(ethers, { address, cut, facets }) {
-  const v2 = await deploy(ethers, "ERC20FacetV2");
+export async function upgradeToV2(ethers, { address, cut, facets, signer }) {
+  const v2 = await deploy(ethers, "ERC20FacetV2", [], signer);
   const v2Address = await v2.getAddress();
 
   const existing = selectorsOf(facets.ERC20Facet);
@@ -67,5 +67,5 @@ export async function upgradeToV2(ethers, { address, cut, facets }) {
   );
   await tx.wait();
 
-  return { v2, v2Address, tokenV2: await ethers.getContractAt("ERC20FacetV2", address) };
+  return { v2, v2Address, tokenV2: await ethers.getContractAt("ERC20FacetV2", address, signer) };
 }

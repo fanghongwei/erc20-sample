@@ -67,6 +67,28 @@ npm run demo     # deploy, transfer 250 DMT, upgrade to ERC20FacetV2, and burn 5
 
 Both commands connect to `http://127.0.0.1:8545` with the public Besu test keys. Set `BESU_RPC_URL` to use another endpoint, or `PRIVATE_KEY` to deploy from a different account. The demo needs the two default accounts.
 
+Set `VAULT_URL` to sign deployments through a vault instead of a local key. `scripts/vault-signer.js` is a placeholder: it does not hold a private key. When `VAULT_URL` is unset, the deploy and demo scripts keep the current signer.
+
+| Variable | Meaning |
+| --- | --- |
+| `VAULT_URL` | Base URL of the vault. The signer posts to `${VAULT_URL}/sign`. |
+| `SIGNER_ADDRESS` | Address the vault signs for. Required when `VAULT_URL` is set. |
+
+`signTransaction` sends the unsigned transaction and expects the vault to return the signed one:
+
+```http
+POST /sign
+Content-Type: application/json
+
+{ "transaction": "<unsigned serialized transaction>" }
+```
+
+```json
+{ "signedTransaction": "<signed serialized transaction>" }
+```
+
+`signMessage` and `signTypedData` are not implemented and throw an error. The account at `SIGNER_ADDRESS` must be able to pay for the deployment. With `VAULT_URL` set, the demo still needs a second local account to receive the transfer and burn tokens.
+
 ## Upgrading a facet
 
 `upgradeToV2` in `scripts/diamond.js` sends one `diamondCut` call that replaces the existing ERC20 selectors with `ERC20FacetV2` and adds the new `burn` selector. Balances stay in place because both facets use the same storage namespace.
